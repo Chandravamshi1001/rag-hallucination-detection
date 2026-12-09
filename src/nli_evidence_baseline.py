@@ -159,7 +159,7 @@ def report_metrics(test, baseline, best, validation_count, model, args):
             f"{'F1':>10} {'ROC-AUC':>10}  Confusion matrix",
         ])
         for name, rows, score_field in (
-            ("TF-IDF", tfidf_rows, "max_similarity"), ("NLI", nli_rows, "support_score")
+            ("TF-IDF", tfidf_rows, "max_similarity"), (args.display_name, nli_rows, "support_score")
         ):
             metrics = evaluate(rows, score_field)
             values = " ".join(f"{format_metric(metrics[key]):>10}" for key in METRICS)
@@ -194,6 +194,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default=MODEL_ID, help="Hugging Face model identifier")
     parser.add_argument("--model-path", help="Local snapshot of the selected checkpoint")
+    parser.add_argument(
+        "--run-name", default="nli",
+        help="Output prefix, for example 'nli' or 'deberta'.",
+    )
+    parser.add_argument(
+        "--display-name", default="NLI",
+        help="Model name used in the metrics table.",
+    )
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--threads", type=int, default=min(4, os.cpu_count() or 1))
     args = parser.parse_args()
@@ -229,11 +237,13 @@ def main():
         claim["predicted_label"] = UNSUPPORTED if claim["support_score"] < threshold else SUPPORTED
 
     report = report_metrics(test, baseline, best, len(validation), model, args)
-    write_csv(RESULTS_DIR / "nli_validation_thresholds.csv", thresholds, list(best))
-    write_csv(RESULTS_DIR / "nli_test_predictions.csv",
+    write_csv(RESULTS_DIR / f"{args.run_name}_validation_thresholds.csv", thresholds, list(best))
+    write_csv(RESULTS_DIR / f"{args.run_name}_test_predictions.csv",
               ({key: claim[key] for key in PREDICTION_FIELDS} for claim in test), PREDICTION_FIELDS)
-    (RESULTS_DIR / "nli_baseline_metrics.txt").write_text(report, encoding="utf-8")
-    (RESULTS_DIR / "nli_error_examples.txt").write_text(error_report(test, retrieved), encoding="utf-8")
+    (RESULTS_DIR / f"{args.run_name}_baseline_metrics.txt").write_text(report, encoding="utf-8")
+    (RESULTS_DIR / f"{args.run_name}_error_examples.txt").write_text(
+        error_report(test, retrieved), encoding="utf-8"
+    )
     print(report, end="", flush=True)
 
 

@@ -43,13 +43,115 @@ def load_verifier():
     return model, tokenizer, device, lora.fit_vectorizer(train_chunks)
 
 
-def check_claims(evidence, claims):
+def table_cells(line):
+    return tuple(cell.strip() for cell in line.strip().strip("|").split("|"))
+
+
+def evidence_chunks(evidence):
+    """Yield intact prose sentences and table rows with their column names."""
+    from source_sentences import split_source_sentences
+
+    lines = evidence.splitlines()
+    pending = []
+    prose_context = []
+    index = 0
+
+    def flush():
+        text = " ".join(pending).strip()
+        pending.clear()
+        for sentence in split_source_sentences(text):
+            prose_context.append(sentence)
+            yield sentence, None
+
+    while index < len(lines):
+        line = lines[index].strip()
+        separator = table_cells(lines[index + 1]) if index + 1 < len(lines) else ()
+        headers = table_cells(line)
+        if (
+            len(headers) >= 2 and len(separator) == len(headers)
+            and all(headers) and all(re.fullmatch(r":?-{3,}:?", cell) for cell in separator)
+        ):
+            yield from flush()
+            # Carry short preceding prose so table units and definitions remain visible.
+            context = []
+            for sentence in reversed(prose_context[-5:]):
+                if len(" ".join([sentence, *context]).split()) > 72:
+                    break
+                context.insert(0, sentence)
+            index += 2
+            while index < len(lines) and "|" in lines[index]:
+                cells = table_cells(lines[index])
+                if len(cells) != len(headers) or not cells[0]:
+                    break
+                row = "; ".join(f"{header}: {value}" for header, value in zip(headers, cells) if value)
+                yield "\n".join([row, *context]), cells[0]
+                index += 1
+            prose_context.clear()
+            continue
+        if not line:
+            yield from flush()
+        elif re.match(r"^(?:[-*•]|\d+[.)])\s+", line):
+            yield from flush()
+            pending.append(line)
+        else:
+            pending.append(line)
+        index += 1
+    yield from flush()
+
+
+def best_evidence_index(claim, candidates, similarities):
+    # An explicitly named row is a better starting point for a table lookup
+    # than a different row which happens to contain the claimed number.
+    named = [
+        i for i, (_, name) in enumerate(candidates)
+        if name and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", claim, re.IGNORECASE)
+    ]
+    best = int(similarities.argmax())
+    if named and (candidates[best][1] is not None or not similarities[best]):
+        return max(named, key=lambda i: similarities[i])
+    return best
+
+
+def render_docx_table(table):
+    rows = [
+        [" ".join(cell.text.split()).replace("|", "/") for cell in row.cells]
+        for row in table.rows
+    ]
+    if not rows:
+        return ""
+    if len(rows) < 2 or len(rows[0]) < 2:
+        return "\n".join(" ".join(row) for row in rows)
+    return "\n".join(
+        "| " + " | ".join(row) + " |"
+        for row in (rows[0], ["---"] * len(rows[0]), *rows[1:])
+    )
+
+
+def evidence_window(candidates, index, fits):
+    """Expand a prose match by one intact sentence on each side."""
+    anchor, row = candidates[index]
+    if row is not None:
+        return anchor  # Table rows already carry their definitions.
+    start = end = index
+    if index > 0 and candidates[index - 1][1] is None:
+        before = candidates[index - 1][0] + "\n" + anchor
+        if fits(before):
+            start -= 1
+    if index + 1 < len(candidates) and candidates[index + 1][1] is None:
+        after = "\n".join(candidates[i][0] for i in range(start, index + 2))
+        if fits(after):
+            end += 1
+    return "\n".join(candidates[i][0] for i in range(start, end + 1))
+
+
+def check_claims(evidence, claims, *, anchor_only=False):
     import torch
 
-    from tfidf_retrieval_baseline import chunk_context
-
     model, tokenizer, device, vectorizer = load_verifier()
-    chunks = list(chunk_context(evidence))
+    candidates = list(evidence_chunks(evidence))
+    if not candidates:
+        raise ValueError("No usable sentences or table rows found in the source.")
+    chunks = [text for text, _ in candidates]
     similarities = (
         vectorizer.transform(claims) @ vectorizer.transform(chunks).T
     ).toarray()
@@ -58,13 +160,18 @@ def check_claims(evidence, claims):
         device_type=device.type, dtype=torch.float16, enabled=device.type == "cuda"
     ):
         for claim, scores in zip(claims, similarities, strict=True):
-            index = int(scores.argmax())
+            index = best_evidence_index(claim, candidates, scores)
+            window = candidates[index][0] if anchor_only else evidence_window(
+                candidates, index,
+                lambda text: len(tokenizer(text, claim, truncation=False, verbose=False)["input_ids"])
+                <= MAX_LENGTH,
+            )
             batch = tokenizer(
-                chunks[index], claim, truncation="longest_first",
+                window, claim, truncation="longest_first",
                 max_length=MAX_LENGTH, return_tensors="pt",
             ).to(device)
             score = model(**batch).logits.float().softmax(dim=-1)[0, 0].item()
-            results.append((claim, chunks[index], float(scores[index]), score))
+            results.append((claim, window, float(scores[index]), score))
     return str(device), results
 
 
@@ -136,7 +243,7 @@ def extract_document(upload):
                     raise ValueError("The DOCX is too large after decompression.")
             document = Document(BytesIO(raw))
             pieces = (
-                "\n".join(" | ".join(cell.text for cell in row.cells) for row in block.rows)
+                render_docx_table(block)
                 if isinstance(block, Table) else block.text
                 for block in document.iter_inner_content()
             )
@@ -220,9 +327,9 @@ mark.unsupported{background:#f49a99}mark.borderline{background:#fff0bd}
 {% for claim, chunk, similarity, score in results %}
 <article>
 <strong class="{{ 'unsupported' if score < cutoff else 'supported' }}">{{ 'Unsupported' if score < cutoff else 'Supported' }}</strong>
-<span> · Support score {{ '%.3f'|format(score) }}</span>
+<span> · Model support score {{ '%.3f'|format(score) }}</span>
 <h3>{{ claim }}</h3>
-<details><summary>Retrieved evidence</summary><blockquote>{{ chunk }}</blockquote>
+<details><summary>Retrieved evidence window</summary><blockquote>{{ chunk }}</blockquote>
 {% if not similarity %}<p>No matching vocabulary found by the retriever.</p>{% endif %}
 </details>
 </article>

@@ -155,7 +155,7 @@ def feature_rows(claims, retrieved):
 def evaluate_report(test, baselines, best, args, classifier, feature_encoder):
     lines = [
         "RAGTruth hybrid evidence-grounded detector",
-        f"NLI checkpoint: {MODEL_ID}; CPU threads: {args.threads}; batch: {args.batch_size}.",
+        f"NLI checkpoint: {args.model}; CPU threads: {args.threads}; batch: {args.batch_size}.",
         "L2 logistic regression and feature encoding fitted on training claims only.",
         "Validation maximizes unsupported F1. Ties use the smallest cutoff.",
         "Prediction is unsupported when support (1 minus P(unsupported)) is below the cutoff.",
@@ -214,7 +214,20 @@ def explain_errors(test, feature_matrix, retrieved, encoder, classifier):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model-path", help="Local snapshot of the frozen TinyBERT checkpoint")
+    parser.add_argument("--model", default=MODEL_ID, help="Hugging Face NLI model identifier")
+    parser.add_argument("--model-path", help="Local snapshot of the selected NLI checkpoint")
+    parser.add_argument(
+        "--run-name", default="hybrid",
+        help="Output prefix, for example 'hybrid' or 'deberta_hybrid'.",
+    )
+    parser.add_argument(
+        "--nli-predictions", default="nli_test_predictions.csv",
+        help="NLI prediction file to include as a comparison baseline.",
+    )
+    parser.add_argument(
+        "--nli-display-name", default="TinyBERT",
+        help="NLI baseline label used in the metrics table.",
+    )
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--threads", type=int, default=min(4, os.cpu_count() or 1))
     args = parser.parse_args()
@@ -222,7 +235,7 @@ def main():
         parser.error("Batch size and threads must be positive")
 
     torch.set_num_threads(args.threads)
-    checkpoint = args.model_path or MODEL_ID
+    checkpoint = args.model_path or args.model
     tokenizer = AutoTokenizer.from_pretrained(checkpoint)
     model = AutoModelForSequenceClassification.from_pretrained(checkpoint).cpu().eval()
     label_ids = model_label_ids(model)
@@ -263,7 +276,7 @@ def main():
     test, test_chunks = load_split("test", seen_sources)
     baselines = [
         ("TF-IDF", read_baseline_predictions(test, "tfidf_test_predictions.csv"), "max_similarity"),
-        ("TinyBERT", read_baseline_predictions(test, "nli_test_predictions.csv"), "support_score"),
+        (args.nli_display_name, read_baseline_predictions(test, args.nli_predictions), "support_score"),
     ]
     test_rows, evidence = extract("test", test, test_chunks)
     matrix = score(test, test_rows)
@@ -275,11 +288,11 @@ def main():
 
     report = evaluate_report(test, baselines, best, args, classifier, encoder)
     errors = explain_errors(test, matrix, evidence, encoder, classifier)
-    write_csv(RESULTS_DIR / "hybrid_validation_thresholds.csv", thresholds, list(best))
-    write_csv(RESULTS_DIR / "hybrid_test_predictions.csv",
+    write_csv(RESULTS_DIR / f"{args.run_name}_validation_thresholds.csv", thresholds, list(best))
+    write_csv(RESULTS_DIR / f"{args.run_name}_test_predictions.csv",
               ({key: claim[key] for key in PREDICTION_FIELDS} for claim in test), PREDICTION_FIELDS)
-    (RESULTS_DIR / "hybrid_metrics.txt").write_text(report, encoding="utf-8")
-    (RESULTS_DIR / "hybrid_error_examples.txt").write_text(errors, encoding="utf-8")
+    (RESULTS_DIR / f"{args.run_name}_metrics.txt").write_text(report, encoding="utf-8")
+    (RESULTS_DIR / f"{args.run_name}_error_examples.txt").write_text(errors, encoding="utf-8")
     print(report, end="", flush=True)
 
 

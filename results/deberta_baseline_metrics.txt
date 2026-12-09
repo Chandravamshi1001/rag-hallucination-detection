@@ -1,0 +1,31 @@
+RAGTruth NLI evidence-verification baseline
+Model: MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli on CPU (4 threads, batch size 8).
+Label mapping: {0: 'entailment', 1: 'neutral', 2: 'contradiction'}
+TF-IDF fits training context only and retrieves up to three chunks per claim from its own source. NLI receives only each chunk and claim as input.
+Neutral means that the evidence does not establish the claim. Neutral and contradiction both count as unsupported in the binary task.
+Support is the maximum entailment probability. Contradiction is reported separately.
+Prediction is unsupported when support is strictly below the frozen cutoff.
+Best validation threshold: 0.1295321881771088
+Best validation F1: 0.336732 (10,932 claims).
+Validation ties use the smallest threshold. ROC-AUC uses negative support for NLI and negative similarity for TF-IDF.
+Confusion matrices use true rows, predicted columns, and supported first.
+
+Overall (18,969 claims)
+Model        Accuracy  Precision     Recall         F1    ROC-AUC  Confusion matrix
+TF-IDF       0.699141   0.148142   0.559615   0.234268   0.688962  [[12389, 5020], [687, 873]]
+DeBERTa      0.784174   0.196890   0.527564   0.286760   0.756728  [[14052, 3357], [737, 823]]
+
+QA (5,737 claims)
+Model        Accuracy  Precision     Recall         F1    ROC-AUC  Confusion matrix
+TF-IDF       0.845215   0.118421   0.221311   0.154286   0.731413  [[4768, 603], [285, 81]]
+DeBERTa      0.824647   0.174134   0.467213   0.253709   0.758137  [[4560, 811], [195, 171]]
+
+Summary (5,002 claims)
+Model        Accuracy  Precision     Recall         F1    ROC-AUC  Confusion matrix
+TF-IDF       0.872251   0.069977   0.120155   0.088445   0.621233  [[4332, 412], [227, 31]]
+DeBERTa      0.848261   0.183312   0.562016   0.276454   0.796169  [[4098, 646], [113, 145]]
+
+Data2txt (8,230 claims)
+Model        Accuracy  Precision     Recall         F1    ROC-AUC  Confusion matrix
+TF-IDF       0.492102   0.159673   0.813034   0.266924   0.669971  [[3289, 4005], [175, 761]]
+DeBERTa      0.717011   0.210636   0.541667   0.303320   0.715307  [[5394, 1900], [429, 507]]

@@ -1,0 +1,6 @@
+External frozen checkpoint: KRLabsOrg/lettucedect-base-modernbert-en-v1@bbd77832f52f9bd87546a3924c032467921f5c34
+Official test split. Unsupported is positive. Fixed token cutoff: 0.5.
+Overall: 18,969 claims | precision 63.83% | recall 69.23% | F1 66.42% | TP=1080, FP=612, FN=480, TN=16797
+QA: 5,737 claims | precision 61.93% | recall 70.22% | F1 65.81% | TP=257, FP=158, FN=109, TN=5213
+Summary: 5,002 claims | precision 46.76% | recall 39.15% | F1 42.62% | TP=101, FP=115, FN=157, TN=4629
+Data2txt: 8,230 claims | precision 68.05% | recall 77.14% | F1 72.31% | TP=722, FP=339, FN=214, TN=6955

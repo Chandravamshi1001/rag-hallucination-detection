@@ -1,0 +1,14 @@
+Logistic regression training claims: 10,000; excluded LoRA training IDs: 10,000.
+Training claim IDs are disjoint from LoRA fine-tuning; training sources may overlap.
+Validation and test reuse saved LoRA scores for identical top-one TF-IDF evidence.
+Hybrid validation cutoff: 0.772176754947472; validation F1: 0.477798
+Test metrics (unsupported is positive)
+Model | Scope | Claims | Precision | Recall | F1 | ROC-AUC
+LoRA | Overall | 18,969 | 0.319244 | 0.595513 | 0.415660 | 0.858551
+LoRA | QA | 5,737 | 0.341716 | 0.631148 | 0.443378 | 0.880899
+LoRA | Summary | 5,002 | 0.211991 | 0.383721 | 0.273103 | 0.819594
+LoRA | Data2txt | 8,230 | 0.338993 | 0.639957 | 0.443211 | 0.845189
+LoRA hybrid | Overall | 18,969 | 0.348346 | 0.560256 | 0.429590 | 0.842427
+LoRA hybrid | QA | 5,737 | 0.408367 | 0.560109 | 0.472350 | 0.881133
+LoRA hybrid | Summary | 5,002 | 0.251799 | 0.271318 | 0.261194 | 0.765384
+LoRA hybrid | Data2txt | 8,230 | 0.346443 | 0.639957 | 0.449531 | 0.839768

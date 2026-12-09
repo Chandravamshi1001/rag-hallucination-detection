@@ -1,0 +1,12 @@
+Validation comes from original RAGTruth training data and may have been seen by LettuceDetect.
+Fixed baseline cutoff: 0.5. Validation-selected cutoff: 0.5648487210273742.
+Validation baseline: 10,932 claims | precision 92.77% | recall 94.52% | F1 93.64% | TP=1052, FP=82, FN=61, TN=9737
+Validation calibrated: 10,932 claims | precision 94.07% | recall 94.07% | F1 94.07% | TP=1047, FP=66, FN=66, TN=9753
+Test Overall baseline: 18,969 claims | precision 63.83% | recall 69.23% | F1 66.42% | TP=1080, FP=612, FN=480, TN=16797
+Test Overall calibrated: 18,969 claims | precision 65.65% | recall 67.88% | F1 66.75% | TP=1059, FP=554, FN=501, TN=16855
+Test QA baseline: 5,737 claims | precision 61.93% | recall 70.22% | F1 65.81% | TP=257, FP=158, FN=109, TN=5213
+Test QA calibrated: 5,737 claims | precision 62.94% | recall 69.13% | F1 65.89% | TP=253, FP=149, FN=113, TN=5222
+Test Summary baseline: 5,002 claims | precision 46.76% | recall 39.15% | F1 42.62% | TP=101, FP=115, FN=157, TN=4629
+Test Summary calibrated: 5,002 claims | precision 49.49% | recall 37.60% | F1 42.73% | TP=97, FP=99, FN=161, TN=4645
+Test Data2txt baseline: 8,230 claims | precision 68.05% | recall 77.14% | F1 72.31% | TP=722, FP=339, FN=214, TN=6955
+Test Data2txt calibrated: 8,230 claims | precision 69.85% | recall 75.75% | F1 72.68% | TP=709, FP=306, FN=227, TN=6988

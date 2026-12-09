@@ -1,0 +1,121 @@
+diff --git a/src/lora_claim_verifier.py b/src/lora_claim_verifier.py
+index 23a6edc..cdc40e1 100644
+--- a/src/lora_claim_verifier.py
++++ b/src/lora_claim_verifier.py
+@@ -15,7 +15,7 @@ from pathlib import Path
+ 
+ import numpy as np
+ import torch
+-from peft import LoraConfig, TaskType, get_peft_model
++from peft import LoraConfig, PeftModel, TaskType, get_peft_model
+ from sklearn.metrics import confusion_matrix, roc_auc_score
+ from torch.optim import AdamW
+ from torch.utils.data import DataLoader, Dataset
+@@ -61,6 +61,21 @@ def deterministic_sample(claims, maximum, seed):
+     return ranked[:maximum]
+ 
+ 
++def stratified_training_sample(claims, maximum, seed, unsupported_fraction):
++    """Change the class mix without repeating claim IDs."""
++    n_unsupported = round(maximum * unsupported_fraction)
++    if not 0 < n_unsupported < maximum:
++        raise ValueError("The requested sample must include both classes.")
++    selected = []
++    for label, count in ((UNSUPPORTED, n_unsupported),
++                         (SUPPORTED, maximum - n_unsupported)):
++        pool = [claim for claim in claims if claim["true_label"] == label]
++        if len(pool) < count:
++            raise ValueError(f"Need {count:,} {label} claims, found {len(pool):,}.")
++        selected.extend(deterministic_sample(pool, count, seed))
++    return selected
++
++
+ def attach_best_evidence(vectorizer, claims, chunks_by_source):
+     """Pair every claim with only its best TF-IDF chunk from its own source."""
+     for chunks, indices, similarities in source_similarities(vectorizer, claims, chunks_by_source):
+@@ -217,13 +232,32 @@ def main():
+     parser.add_argument("--max-length", type=int, default=256)
+     parser.add_argument("--learning-rate", type=float, default=2e-4)
+     parser.add_argument("--seed", type=int, default=42)
++    parser.add_argument("--resume-adapter", type=Path,
++                        help="Continue training a saved LoRA adapter with a fresh optimizer.")
++    parser.add_argument("--original-train-claims", type=int, default=10_000,
++                        help="Size of the original sample to exclude when resuming.")
++    parser.add_argument("--original-seed", type=int, default=42,
++                        help="Seed used to select the original training sample.")
++    parser.add_argument("--unsupported-fraction", type=float,
++                        help="Target fraction of unsupported claims in the training sample.")
++    parser.add_argument("--min-recall", type=float, default=0.0,
++                        help="Minimum validation recall when selecting the cutoff.")
+     parser.add_argument("--run-test", action="store_true", help="Evaluate test after validation; omit for feasibility runs.")
+     args = parser.parse_args()
+     if not torch.cuda.is_available():
+         raise RuntimeError("CUDA is unavailable. Install a CUDA-enabled PyTorch build before running LoRA.")
+     if min(args.max_train_claims, args.max_validation_claims, args.epochs, args.batch_size,
+-           args.gradient_accumulation, args.max_length) < 1:
++           args.gradient_accumulation, args.max_length, args.original_train_claims) < 1:
+         parser.error("All count and length arguments must be positive")
++    if args.unsupported_fraction is not None and not 0 < args.unsupported_fraction < 1:
++        parser.error("--unsupported-fraction must be between 0 and 1")
++    if not 0 <= args.min_recall <= 1:
++        parser.error("--min-recall must be between 0 and 1")
++    if args.resume_adapter:
++        if not (args.resume_adapter / "adapter_config.json").is_file():
++            parser.error(f"Adapter not found: {args.resume_adapter}")
++        if (RESULTS_DIR / f"{args.run_name}_adapter").resolve() == args.resume_adapter.resolve():
++            parser.error("--run-name must differ from the saved adapter name")
+ 
+     random.seed(args.seed)
+     np.random.seed(args.seed)
+@@ -235,7 +269,21 @@ def main():
+     seen_sources = set()
+     train, train_chunks = load_split("train", seen_sources)
+     vectorizer = fit_vectorizer(train_chunks)
+-    train = deterministic_sample(train, args.max_train_claims, args.seed)
++    if args.resume_adapter:
++        original = deterministic_sample(train, args.original_train_claims, args.original_seed)
++        previous_ids = {row["claim_id"] for row in original}
++        train = [row for row in train if row["claim_id"] not in previous_ids]
++        del original, previous_ids
++        if not train:
++            parser.error("No unseen training claims remain after excluding the original sample.")
++    if args.unsupported_fraction is None:
++        train = deterministic_sample(train, args.max_train_claims, args.seed)
++    else:
++        train = stratified_training_sample(
++            train, args.max_train_claims, args.seed, args.unsupported_fraction
++        )
++    unsupported_count = sum(row["true_label"] == UNSUPPORTED for row in train)
++    print(f"Training: {len(train):,} claims, {unsupported_count:,} unsupported.", flush=True)
+     attach_best_evidence(vectorizer, train, train_chunks)
+     del train_chunks
+ 
+@@ -263,7 +311,10 @@ def main():
+         target_modules=["query_proj", "value_proj"],
+         modules_to_save=["classifier"],
+     )
+-    model = get_peft_model(base, lora).to(device)
++    model = (
++        PeftModel.from_pretrained(base, str(args.resume_adapter), is_trainable=True)
++        if args.resume_adapter else get_peft_model(base, lora)
++    ).to(device)
+     model.print_trainable_parameters()
+ 
+     train_loader = make_loader(train, tokenizer, args.max_length, args.batch_size, True, args.seed)
+@@ -277,11 +328,14 @@ def main():
+ 
+     score_claims(model, validation_loader, validation, device)
+     thresholds = validation_thresholds(validation, "support_score")
+-    best = max(thresholds, key=lambda row: row["f1"])
++    best = max((row for row in thresholds if row["recall"] >= args.min_recall),
++               key=lambda row: row["f1"])
+     threshold = best["threshold"]
+     for claim in validation:
+         claim["predicted_label"] = UNSUPPORTED if claim["support_score"] < threshold else SUPPORTED
+-    print(f"Frozen validation threshold: {threshold!r} (F1 {best['f1']:.6f}).", flush=True)
++    print(f"Frozen validation threshold: {threshold!r} "
++          f"(precision {best['precision']:.2%}, recall {best['recall']:.2%}, "
++          f"F1 {best['f1']:.2%}).", flush=True)
+ 
+     test = []
+     if args.run_test:

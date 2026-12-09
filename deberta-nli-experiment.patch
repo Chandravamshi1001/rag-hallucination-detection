@@ -1,0 +1,213 @@
+From 9fe1de50b4a8e76d1b8caa43277bd600faf985ab Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Fri, 4 Dec 2026 18:02:11 +0000
+Subject: [PATCH] feat: add configurable DeBERTa NLI experiments
+
+---
+ README.md                       | 29 +++++++++++++++++++++--------
+ src/hybrid_evidence_detector.py | 29 +++++++++++++++++++++--------
+ src/nli_evidence_baseline.py    | 20 +++++++++++++++-----
+ src/run_deberta_experiments.ps1 | 19 +++++++++++++++++++
+ 4 files changed, 76 insertions(+), 21 deletions(-)
+ create mode 100644 src/run_deberta_experiments.ps1
+
+diff --git a/README.md b/README.md
+index 3152a61..d16e7ec 100644
+--- a/README.md
++++ b/README.md
+@@ -10,12 +10,25 @@ Can semantic similarity and Natural Language Inference models identify hallucina
+ 
+ The project uses the RAGTruth dataset, which contains retrieved source information, prompts, LLM-generated responses, and human-annotated hallucination spans.
+ 
+-## Current Progress
++## Implemented Experiments
+ 
+ - Downloaded and inspected the RAGTruth dataset
+ - Implemented safe text normalization
+ - Preserved case, punctuation, numbers, dates, named entities, and negation
+-- Generated initial dataset statistics
++- Generated claim-level datasets with source-local evidence chunks
++- Evaluated a TF-IDF retrieval baseline
++- Evaluated a TinyBERT MNLI evidence-verification baseline
++- Evaluated a hybrid logistic-regression detector using retrieval, NLI, and factual-consistency features
++
++## Test Results
++
++Unsupported claims are the positive class. Scores are on 18,969 held-out claims.
++
++| Model | Precision | Recall | F1 | ROC-AUC |
++| --- | ---: | ---: | ---: | ---: |
++| TF-IDF | 14.81% | 55.96% | 23.43% | 0.6890 |
++| TinyBERT NLI | 13.41% | 48.91% | 21.05% | 0.6691 |
++| Hybrid | 23.35% | 41.09% | 29.78% | 0.7676 |
+ 
+ ## Initial Results
+ 
+@@ -25,12 +38,12 @@ The project uses the RAGTruth dataset, which contains retrieved source informati
+ - Responses containing unsupported spans: 7,641
+ - Initial hallucination rate: 43.37%
+ 
+-## Next Steps
++## Next Experiment: DeBERTa NLI
+ 
+-1. Create response-level supported and unsupported labels
+-2. Build a TF-IDF similarity baseline
+-3. Evaluate a pretrained Natural Language Inference model
+-4. Analyze errors involving irrelevant evidence and subtle factual changes
++`src/run_deberta_experiments.ps1` preserves the existing TinyBERT outputs and creates
++separate DeBERTa baseline and DeBERTa-hybrid result files. It uses
++`MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli`, then freezes a threshold selected on the
++validation split before evaluating the test split.
+ 
+ # Data
+ 
+@@ -43,4 +56,4 @@ https://github.com/ParticleMedia/RAGTruth
+ The raw `.jsonl` files are intentionally excluded from this repository.
+ They can be found in the downloaded RAGTruth repository under:
+ 
+-RAGTruth/dataset/
+\ No newline at end of file
++RAGTruth/dataset/
+diff --git a/src/hybrid_evidence_detector.py b/src/hybrid_evidence_detector.py
+index 2e4325e..cf3d86e 100644
+--- a/src/hybrid_evidence_detector.py
++++ b/src/hybrid_evidence_detector.py
+@@ -155,7 +155,7 @@ def feature_rows(claims, retrieved):
+ def evaluate_report(test, baselines, best, args, classifier, feature_encoder):
+     lines = [
+         "RAGTruth hybrid evidence-grounded detector",
+-        f"NLI checkpoint: {MODEL_ID}; CPU threads: {args.threads}; batch: {args.batch_size}.",
++        f"NLI checkpoint: {args.model}; CPU threads: {args.threads}; batch: {args.batch_size}.",
+         "L2 logistic regression and feature encoding fitted on training claims only.",
+         "Validation maximizes unsupported F1. Ties use the smallest cutoff.",
+         "Prediction is unsupported when support (1 minus P(unsupported)) is below the cutoff.",
+@@ -214,7 +214,20 @@ def explain_errors(test, feature_matrix, retrieved, encoder, classifier):
+ 
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+-    parser.add_argument("--model-path", help="Local snapshot of the frozen TinyBERT checkpoint")
++    parser.add_argument("--model", default=MODEL_ID, help="Hugging Face NLI model identifier")
++    parser.add_argument("--model-path", help="Local snapshot of the selected NLI checkpoint")
++    parser.add_argument(
++        "--run-name", default="hybrid",
++        help="Output prefix, for example 'hybrid' or 'deberta_hybrid'.",
++    )
++    parser.add_argument(
++        "--nli-predictions", default="nli_test_predictions.csv",
++        help="NLI prediction file to include as a comparison baseline.",
++    )
++    parser.add_argument(
++        "--nli-display-name", default="TinyBERT",
++        help="NLI baseline label used in the metrics table.",
++    )
+     parser.add_argument("--batch-size", type=int, default=16)
+     parser.add_argument("--threads", type=int, default=min(4, os.cpu_count() or 1))
+     args = parser.parse_args()
+@@ -222,7 +235,7 @@ def main():
+         parser.error("Batch size and threads must be positive")
+ 
+     torch.set_num_threads(args.threads)
+-    checkpoint = args.model_path or MODEL_ID
++    checkpoint = args.model_path or args.model
+     tokenizer = AutoTokenizer.from_pretrained(checkpoint)
+     model = AutoModelForSequenceClassification.from_pretrained(checkpoint).cpu().eval()
+     label_ids = model_label_ids(model)
+@@ -263,7 +276,7 @@ def main():
+     test, test_chunks = load_split("test", seen_sources)
+     baselines = [
+         ("TF-IDF", read_baseline_predictions(test, "tfidf_test_predictions.csv"), "max_similarity"),
+-        ("TinyBERT", read_baseline_predictions(test, "nli_test_predictions.csv"), "support_score"),
++        (args.nli_display_name, read_baseline_predictions(test, args.nli_predictions), "support_score"),
+     ]
+     test_rows, evidence = extract("test", test, test_chunks)
+     matrix = score(test, test_rows)
+@@ -275,11 +288,11 @@ def main():
+ 
+     report = evaluate_report(test, baselines, best, args, classifier, encoder)
+     errors = explain_errors(test, matrix, evidence, encoder, classifier)
+-    write_csv(RESULTS_DIR / "hybrid_validation_thresholds.csv", thresholds, list(best))
+-    write_csv(RESULTS_DIR / "hybrid_test_predictions.csv",
++    write_csv(RESULTS_DIR / f"{args.run_name}_validation_thresholds.csv", thresholds, list(best))
++    write_csv(RESULTS_DIR / f"{args.run_name}_test_predictions.csv",
+               ({key: claim[key] for key in PREDICTION_FIELDS} for claim in test), PREDICTION_FIELDS)
+-    (RESULTS_DIR / "hybrid_metrics.txt").write_text(report, encoding="utf-8")
+-    (RESULTS_DIR / "hybrid_error_examples.txt").write_text(errors, encoding="utf-8")
++    (RESULTS_DIR / f"{args.run_name}_metrics.txt").write_text(report, encoding="utf-8")
++    (RESULTS_DIR / f"{args.run_name}_error_examples.txt").write_text(errors, encoding="utf-8")
+     print(report, end="", flush=True)
+ 
+ 
+diff --git a/src/nli_evidence_baseline.py b/src/nli_evidence_baseline.py
+index d254b50..cda307a 100644
+--- a/src/nli_evidence_baseline.py
++++ b/src/nli_evidence_baseline.py
+@@ -159,7 +159,7 @@ def report_metrics(test, baseline, best, validation_count, model, args):
+             f"{'F1':>10} {'ROC-AUC':>10}  Confusion matrix",
+         ])
+         for name, rows, score_field in (
+-            ("TF-IDF", tfidf_rows, "max_similarity"), ("NLI", nli_rows, "support_score")
++            ("TF-IDF", tfidf_rows, "max_similarity"), (args.display_name, nli_rows, "support_score")
+         ):
+             metrics = evaluate(rows, score_field)
+             values = " ".join(f"{format_metric(metrics[key]):>10}" for key in METRICS)
+@@ -194,6 +194,14 @@ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--model", default=MODEL_ID, help="Hugging Face model identifier")
+     parser.add_argument("--model-path", help="Local snapshot of the selected checkpoint")
++    parser.add_argument(
++        "--run-name", default="nli",
++        help="Output prefix, for example 'nli' or 'deberta'.",
++    )
++    parser.add_argument(
++        "--display-name", default="NLI",
++        help="Model name used in the metrics table.",
++    )
+     parser.add_argument("--batch-size", type=int, default=16)
+     parser.add_argument("--threads", type=int, default=min(4, os.cpu_count() or 1))
+     args = parser.parse_args()
+@@ -229,11 +237,13 @@ def main():
+         claim["predicted_label"] = UNSUPPORTED if claim["support_score"] < threshold else SUPPORTED
+ 
+     report = report_metrics(test, baseline, best, len(validation), model, args)
+-    write_csv(RESULTS_DIR / "nli_validation_thresholds.csv", thresholds, list(best))
+-    write_csv(RESULTS_DIR / "nli_test_predictions.csv",
++    write_csv(RESULTS_DIR / f"{args.run_name}_validation_thresholds.csv", thresholds, list(best))
++    write_csv(RESULTS_DIR / f"{args.run_name}_test_predictions.csv",
+               ({key: claim[key] for key in PREDICTION_FIELDS} for claim in test), PREDICTION_FIELDS)
+-    (RESULTS_DIR / "nli_baseline_metrics.txt").write_text(report, encoding="utf-8")
+-    (RESULTS_DIR / "nli_error_examples.txt").write_text(error_report(test, retrieved), encoding="utf-8")
++    (RESULTS_DIR / f"{args.run_name}_baseline_metrics.txt").write_text(report, encoding="utf-8")
++    (RESULTS_DIR / f"{args.run_name}_error_examples.txt").write_text(
++        error_report(test, retrieved), encoding="utf-8"
++    )
+     print(report, end="", flush=True)
+ 
+ 
+diff --git a/src/run_deberta_experiments.ps1 b/src/run_deberta_experiments.ps1
+new file mode 100644
+index 0000000..8e6eaa0
+--- /dev/null
++++ b/src/run_deberta_experiments.ps1
+@@ -0,0 +1,19 @@
++# Run from the repository root after Git LFS has materialized data/processed/*.jsonl.
++# The first command evaluates DeBERTa alone. The second runs the full hybrid with DeBERTa.
++
++$model = 'MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli'
++
++python .\src\nli_evidence_baseline.py `
++  --model $model `
++  --run-name deberta `
++  --display-name DeBERTa `
++  --batch-size 8 `
++  --threads 4
++
++python .\src\hybrid_evidence_detector.py `
++  --model $model `
++  --run-name deberta_hybrid `
++  --nli-predictions deberta_test_predictions.csv `
++  --nli-display-name DeBERTa `
++  --batch-size 8 `
++  --threads 4
+-- 
+2.56.1
+

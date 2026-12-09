@@ -1,0 +1,15 @@
+RAGTruth RoBERTa LoRA claim verifier
+Base checkpoint: textattack/roberta-base-MNLI
+Base RoBERTa weights are frozen. LoRA adapters and the binary classifier head are trained.
+Each claim uses the highest TF-IDF chunk from its own source as evidence.
+Training claims: 10,000; epochs: 2; max length: 256.
+Validation support cutoff: 0.6635054349899293
+Unsupported is the positive class. Prediction is unsupported when support is below the cutoff.
+
+Validation
+Scope        Claims   Accuracy  Precision     Recall         F1    ROC-AUC  Confusion matrix
+Overall      10,932   0.846963   0.351695   0.596586   0.442519   0.844325  [[8595, 1224], [449, 664]]
+QA            3,698   0.901568   0.465347   0.559524   0.508108   0.878606  [[3146, 216], [148, 188]]
+Summary       2,574   0.884615   0.172549   0.338462   0.228571   0.785250  [[2233, 211], [86, 44]]
+Data2txt      4,660   0.782833   0.351505   0.667697   0.460554   0.818963  [[3216, 797], [215, 432]]
+

@@ -1,0 +1,73 @@
+False positives (showing 5 of 3,357)
+
+25:2 (Summary, source 15596)
+Claim: Two other women from New York were also arrested on terror charges.
+Best evidence (chunk 0): The FBI charged a Philadelphia woman on Thursday with trying to travel overseas to fight for ISIS. She's one of three women arrested this week on terror charges. Two New York women were also taken into custody. An FBI complaint cites numerous social media messages dating back to August 2013 that were sent by Keonna Thomas, 30, also known as "Young Lioness" and "Fatayat Al Khilafah." One Twitter message said, "If we truly knew the realities ... we all would be rushing to join our brothers in the front lines pray ALLAH accept us as shuhada [martyrs]." Another said, "When you're a mujahid [violent jihadi fighter] your death becomes a wedding." The FBI said Thomas purchased an electronic visa to
+Chunk 0: entailment 0.006181, contradiction 0.004309, neutral 0.989510
+Chunk 2: entailment 0.000868, contradiction 0.000405, neutral 0.998726
+Chunk 1: entailment 0.001152, contradiction 0.001496, neutral 0.997352
+
+25:4 (Summary, source 15596)
+Claim: In a separate case, two women in New York, Noelle Velentzas and Asia Siddiqui, were arrested for planning to build an explosive device for attacks in the US.
+Best evidence (chunk 2): March 29 departure and an April 15 return to the United States, the complaint said. It's not clear when or where she was arrested. She was charged with knowingly attempting to provide material support and resources to a designated foreign terrorist organization. She could be sentenced to 15 years in prison. On Thursday, Noelle Velentzas, 28, and her former roommate, Asia Siddiqui, 31, were arrested in New York and accused of planning to build an explosive device for attacks in the United States, federal prosecutors said. In the past 18 months, the Justice Department's National Security Division has prosecuted or is prosecuting more than 30 cases of people attempting to travel abroad to join or provide support to terrorist groups.
+Chunk 2: entailment 0.009565, contradiction 0.008429, neutral 0.982006
+Chunk 0: entailment 0.002223, contradiction 0.003296, neutral 0.994481
+Chunk 1: entailment 0.002848, contradiction 0.002745, neutral 0.994407
+
+26:3 (Summary, source 15596)
+Claim: Thomas could be sentenced to 15 years in prison.
+Best evidence (chunk 2): March 29 departure and an April 15 return to the United States, the complaint said. It's not clear when or where she was arrested. She was charged with knowingly attempting to provide material support and resources to a designated foreign terrorist organization. She could be sentenced to 15 years in prison. On Thursday, Noelle Velentzas, 28, and her former roommate, Asia Siddiqui, 31, were arrested in New York and accused of planning to build an explosive device for attacks in the United States, federal prosecutors said. In the past 18 months, the Justice Department's National Security Division has prosecuted or is prosecuting more than 30 cases of people attempting to travel abroad to join or provide support to terrorist groups.
+Chunk 2: entailment 0.016372, contradiction 0.922311, neutral 0.061317
+Chunk 1: entailment 0.001155, contradiction 0.000479, neutral 0.998366
+Chunk 0: entailment 0.001315, contradiction 0.000413, neutral 0.998272
+
+27:1 (Summary, source 15596)
+Claim: FBI charges Philadelphia woman with attempting to join ISIS after purchasing electronic visa for Turkey.
+Best evidence (chunk 1): pray ALLAH accept us as shuhada [martyrs]." Another said, "When you're a mujahid [violent jihadi fighter] your death becomes a wedding." The FBI said Thomas purchased an electronic visa to Turkey on March 23. Turkey is known as the easiest place from which to enter Syria and join ISIS. An ISIS manual advises recruits to buy round-trip tickets to vacation spots such as Spain and then purchase tickets for their real destination once they arrive overseas, the FBI said. On March 26, Thomas purchased a ticket to Barcelona, with a March 29 departure and an April 15 return to the United States, the complaint said. It's not clear when or where she was arrested. She was charged with knowingly attempting
+Chunk 1: entailment 0.012529, contradiction 0.002283, neutral 0.985188
+Chunk 0: entailment 0.002721, contradiction 0.000695, neutral 0.996584
+Chunk 2: entailment 0.001864, contradiction 0.004238, neutral 0.993899
+
+27:2 (Summary, source 15596)
+Claim: Keonna Thomas, 30, also known as "Young Lioness" and "Fatayat Al Khilafah," made numerous social media posts expressing desire to fight for ISIS.
+Best evidence (chunk 0): The FBI charged a Philadelphia woman on Thursday with trying to travel overseas to fight for ISIS. She's one of three women arrested this week on terror charges. Two New York women were also taken into custody. An FBI complaint cites numerous social media messages dating back to August 2013 that were sent by Keonna Thomas, 30, also known as "Young Lioness" and "Fatayat Al Khilafah." One Twitter message said, "If we truly knew the realities ... we all would be rushing to join our brothers in the front lines pray ALLAH accept us as shuhada [martyrs]." Another said, "When you're a mujahid [violent jihadi fighter] your death becomes a wedding." The FBI said Thomas purchased an electronic visa to
+Chunk 0: entailment 0.047362, contradiction 0.119856, neutral 0.832782
+Chunk 1: entailment 0.006498, contradiction 0.006385, neutral 0.987118
+Chunk 3: entailment 0.001489, contradiction 0.001747, neutral 0.996764
+
+False negatives (showing 5 of 737)
+
+28:1 (Summary, source 15596)
+Claim: Three women, including Keonna Thomas of Philadelphia, were charged with attempting to join ISIS this week.
+Best evidence (chunk 0): The FBI charged a Philadelphia woman on Thursday with trying to travel overseas to fight for ISIS. She's one of three women arrested this week on terror charges. Two New York women were also taken into custody. An FBI complaint cites numerous social media messages dating back to August 2013 that were sent by Keonna Thomas, 30, also known as "Young Lioness" and "Fatayat Al Khilafah." One Twitter message said, "If we truly knew the realities ... we all would be rushing to join our brothers in the front lines pray ALLAH accept us as shuhada [martyrs]." Another said, "When you're a mujahid [violent jihadi fighter] your death becomes a wedding." The FBI said Thomas purchased an electronic visa to
+Chunk 0: entailment 0.805609, contradiction 0.092289, neutral 0.102102
+Chunk 1: entailment 0.002423, contradiction 0.002857, neutral 0.994721
+Chunk 2: entailment 0.002617, contradiction 0.005869, neutral 0.991513
+
+58:5 (Summary, source 15601)
+Claim: Additionally, the fact that the statement was about a sensitive topic like sexual assault may impact the legal approach.
+Best evidence (chunk 5): defamation case must show that the statements were "of or concerning" the plaintiff. It sounds obvious, but if you're going to say a statement hurt you, you have to prove the statement actually was about you to begin with. When the statements are about a group without naming an individual, it's hard to say the statement is "concerning" the individual -- and groups generally cannot sue.  For example, you can be sued if you call a specific lawyer a thief, but that same person cannot sue you if you simply call all lawyers thieves. Defamatory statements about a group are therefore not actionable by the group's individual members, for the most part. Like all rules, however, there are exceptions. If
+Chunk 5: entailment 0.139546, contradiction 0.002276, neutral 0.858178
+Chunk 3: entailment 0.008101, contradiction 0.002677, neutral 0.989222
+Chunk 6: entailment 0.003766, contradiction 0.000855, neutral 0.995378
+
+122:1 (Summary, source 15613)
+Claim: Mary Kay Letourneau Fualaau, the 53-year-old woman who served jail time for having an affair with her 13-year-old student, is sharing her story of love and redemption on "20/20."
+Best evidence (chunk 1): couple, who will celebrate their 10th wedding anniversary on May 20. The pair wed soon after she was released from prison in 2005 and are now the parents of two teen girls. According to ABC, during the interview with Barbara Walters, "Mary Kay tells Walters what makes their marriage work in spite of their huge difference in their age." "She also discusses her surprising plans to teach again, as well as her intentions to have her status as a registered sex offender lifted," a posting on the network's site says. "Vili Fualaau, meanwhile, discusses his bouts with alcoholism, depression and why he believes the system failed him while he was still a minor." Letourneau Fualaau is now 53, and her
+Chunk 0: entailment 0.363495, contradiction 0.015897, neutral 0.620608
+Chunk 1: entailment 0.472167, contradiction 0.149986, neutral 0.377848
+Chunk 2: entailment 0.001772, contradiction 0.940033, neutral 0.058195
+
+141:3 (Summary, source 15616)
+Claim: West pleaded guilty to battery and was sentenced to probation and anger management classes.
+Best evidence (chunk 0): Kanye West has settled a lawsuit with a paparazzi photographer he assaulted -- and the two have shaken on it. The photographer, Daniel Ramos, had filed the civil suit against West  after the hip-hop star attacked him and tried to wrestle his camera from him in July 2013 at Los Angeles International Airport. West pleaded no contest last year to a misdemeanor count of battery over the scuffle. A judge sentenced him to two years' probation, as well as anger management sessions and community service. Ramos and his lawyer, Gloria Allred, sought general and punitive damages in the civil suit, saying that West had interfered with the photographer's rights to pursue a lawful occupation. The case had been set for
+Chunk 0: entailment 0.736375, contradiction 0.258508, neutral 0.005117
+Chunk 3: entailment 0.013327, contradiction 0.008011, neutral 0.978662
+Chunk 4: entailment 0.000144, contradiction 0.995172, neutral 0.004684
+
+208:4 (Summary, source 15627)
+Claim: This is not the first time a deceased artist has been brought back in a virtual format, but the new technology is considered a step forward.
+Best evidence (chunk 3): videos, will collaborate with current hit artists, and aims to go on tour in 2018," said a statement on Selena's Facebook page. Selena isn't the first performer to try the virtual route. A Michael Jackson hologram appeared at the Billboard Music Awards in 2014, and a hologram of Tupac Shakur performed at Coachella in 2012. But the new technology is a step forward, Quintanilla said. "People don't realize how fast technology is moving," she told Billboard. "This is something that we're building for another two to three years, so when 2018 comes around they'll be like, 'Oh, OK, we get it.' " Fans can join an Indiegogo campaign, www.selenatheone.com, to support the launch. The campaign, which hopes to raise $500,000,
+Chunk 3: entailment 0.997193, contradiction 0.000488, neutral 0.002318
+Chunk 0: entailment 0.264707, contradiction 0.002205, neutral 0.733088
+Chunk 1: entailment 0.007320, contradiction 0.001190, neutral 0.991491

@@ -1,0 +1,15 @@
+RAGTruth DeBERTa LoRA claim verifier
+Base checkpoint: MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli
+Base DeBERTa weights are frozen. LoRA adapters and the binary classifier head are trained.
+Each claim uses the highest TF-IDF chunk from its own source as evidence.
+Training claims: 10,000; epochs: 2; max length: 256.
+Validation support cutoff: 0.7617157697677613
+Unsupported is the positive class. Prediction is unsupported when support is below the cutoff.
+
+Test
+Scope        Claims   Accuracy  Precision     Recall         F1    ROC-AUC  Confusion matrix
+Overall      18,969   0.862302   0.319244   0.595513   0.415660   0.858551  [[15428, 1981], [631, 929]]
+QA            5,737   0.898902   0.341716   0.631148   0.443378   0.880899  [[4926, 445], [135, 231]]
+Summary       5,002   0.894642   0.211991   0.383721   0.273103   0.819594  [[4376, 368], [159, 99]]
+Data2txt      8,230   0.817132   0.338993   0.639957   0.443211   0.845189  [[6126, 1168], [337, 599]]
+
